@@ -13,7 +13,8 @@ import {
   Sparkles,
   Layers,
   Bell,
-  ClipboardList
+  ClipboardList,
+  BookOpen
 } from 'lucide-react';
 import { ROUTES } from '../routes/routes.config';
 import { useAuth } from '../hooks/useAuth';
@@ -187,6 +188,25 @@ export const Sidebar: React.FC = () => {
                   <span>Bitácora de Auditoría</span>
                 </div>
               </NavLink>
+
+              <NavLink
+                to={ROUTES.KNOWLEDGE_BASE}
+                className={({ isActive }) =>
+                  `flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-all ${
+                    isActive
+                      ? 'bg-[#2563EB] text-white shadow-lg shadow-[#2563EB]/25 border-l-4 border-[#D4AF37]'
+                      : 'text-slate-300 hover:text-white hover:bg-[#1F2937]/70'
+                  }`
+                }
+              >
+                <div className="flex items-center space-x-3">
+                  <BookOpen className="w-4 h-4 shrink-0 text-cyan-400" />
+                  <span>Base de Conocimiento</span>
+                </div>
+                <span className="text-[10px] px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-300 font-bold border border-rose-500/30">
+                  Admin
+                </span>
+              </NavLink>
             </div>
           </div>
         )}
@@ -194,19 +214,24 @@ export const Sidebar: React.FC = () => {
 
       {/* Pie del Sidebar */}
       <div className="p-3.5 border-t border-[#1F2937]/80 bg-[#08172C] flex items-center justify-between">
-        <NavLink
-          to="/configuracion"
-          className={({ isActive }) =>
-            `flex items-center space-x-2.5 px-3 py-2 rounded-lg text-xs font-medium transition-colors ${
-              isActive ? 'bg-[#1F2937] text-white' : 'text-slate-400 hover:text-slate-200 hover:bg-[#1F2937]/50'
-            }`
-          }
-        >
-          <Settings className="w-4 h-4 text-slate-400" />
-          <span>Configuración</span>
-        </NavLink>
+        {isAdmin && (
+          <NavLink
+            to={ROUTES.CONFIG}
+            className={({ isActive }) =>
+              `flex items-center space-x-2 px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors ${
+                isActive ? 'bg-[#1F2937] text-white border border-slate-700/80 shadow-sm' : 'text-slate-400 hover:text-slate-200 hover:bg-[#1F2937]/50'
+              }`
+            }
+          >
+            <Settings className="w-4 h-4 text-slate-400 shrink-0" />
+            <span>Configuración IA</span>
+            <span className="text-[9px] px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-300 font-bold border border-rose-500/30 uppercase tracking-wider">
+              Admin
+            </span>
+          </NavLink>
+        )}
 
-        <div className="flex items-center space-x-1 text-[10px] text-[#D4AF37] font-semibold">
+        <div className={`flex items-center space-x-1 text-[10px] text-[#D4AF37] font-semibold ${!isAdmin ? 'ml-auto' : ''}`}>
           <Sparkles className="w-3 h-3 text-[#D4AF37]" />
           <span>v1.0</span>
         </div>

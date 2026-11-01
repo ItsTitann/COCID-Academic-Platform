@@ -45,10 +45,19 @@ export interface SimilarityMatchesData {
     interpretation: string;
     analyzedAt: string;
     engineVersion: string;
+    tokensConsumed?: number;
+    batchMode?: string;
   };
   sources: MatchSource[];
   fragments: MatchedFragment[];
   pages: DocumentPage[];
+}
+
+export interface DailyQuotaInfo {
+  dailyScansCount: number;
+  maxDailyScans: number;
+  remainingScans: number;
+  hasQuota: boolean;
 }
 
 export interface SimilarityReport {
@@ -75,4 +84,41 @@ export interface SimilarityUploadResponse {
   success: boolean;
   message: string;
   data: SimilarityReport;
+}
+
+export type InstitutionalDocumentStatus = 'PENDING' | 'APPROVED' | 'REJECTED';
+
+export interface InstitutionalDocument {
+  id: string;
+  title: string;
+  fileName: string;
+  fileUrl: string;
+  uploadedById: string;
+  status: InstitutionalDocumentStatus;
+  fileSize: number;
+  createdAt: string;
+  updatedAt: string;
+  uploadedBy?: {
+    id: string;
+    nombre: string;
+    apellido: string;
+    email: string;
+    rol: string;
+  };
+}
+
+export interface ApproveInstitutionalResponse {
+  document: InstitutionalDocument;
+  indexing?: {
+    status: string;
+    total_chunks?: number;
+    message?: string;
+    warning?: string;
+  };
+}
+
+export interface DeleteInstitutionalResponse {
+  id: string;
+  title: string;
+  deleted: boolean;
 }

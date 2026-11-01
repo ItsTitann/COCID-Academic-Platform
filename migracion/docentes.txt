@@ -1,0 +1,98 @@
+-- phpMyAdmin SQL Dump
+-- version 5.2.2
+-- https://www.phpmyadmin.net/
+--
+-- Servidor: 127.0.0.1:3306
+-- Tiempo de generación: 29-09-2026 a las 03:01:09
+-- Versión del servidor: 11.8.9-MariaDB-log
+-- Versión de PHP: 7.2.34
+
+SET SQL_MODE = "NO_AUTO_VALUE_ON_ZERO";
+START TRANSACTION;
+SET time_zone = "+00:00";
+
+
+/*!40101 SET @OLD_CHARACTER_SET_CLIENT=@@CHARACTER_SET_CLIENT */;
+/*!40101 SET @OLD_CHARACTER_SET_RESULTS=@@CHARACTER_SET_RESULTS */;
+/*!40101 SET @OLD_COLLATION_CONNECTION=@@COLLATION_CONNECTION */;
+/*!40101 SET NAMES utf8mb4 */;
+
+--
+-- Base de datos: `u772919434_cocid`
+--
+
+-- --------------------------------------------------------
+
+--
+-- Estructura de tabla para la tabla `docentes`
+--
+
+CREATE TABLE `docentes` (
+  `id` int(11) NOT NULL,
+  `nombre_completo` varchar(150) NOT NULL,
+  `correo_personal` varchar(100) DEFAULT NULL,
+  `correo_institucional` varchar(100) DEFAULT NULL,
+  `contrasena` varchar(100) DEFAULT NULL,
+  `telefono` varchar(20) DEFAULT NULL,
+  `usuario` varchar(50) DEFAULT NULL,
+  `password_sistema` varchar(50) DEFAULT NULL,
+  `nombres` varchar(50) DEFAULT NULL,
+  `apellidos` varchar(50) DEFAULT NULL,
+  `genero` enum('M','F','Masculino','Femenino') DEFAULT NULL,
+  `puesto` varchar(50) DEFAULT NULL,
+  `area` varchar(50) DEFAULT NULL,
+  `vigencia_inicio` date DEFAULT NULL,
+  `vigencia_fin` date DEFAULT NULL,
+  `foto` varchar(255) DEFAULT NULL,
+  `bloqueado` tinyint(1) NOT NULL DEFAULT 0,
+  `password_visible` varchar(255) DEFAULT NULL,
+  `fecha_inicio_ciclo_logros` datetime DEFAULT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Volcado de datos para la tabla `docentes`
+--
+
+INSERT INTO `docentes` (`id`, `nombre_completo`, `correo_personal`, `correo_institucional`, `contrasena`, `telefono`, `usuario`, `password_sistema`, `nombres`, `apellidos`, `genero`, `puesto`, `area`, `vigencia_inicio`, `vigencia_fin`, `foto`, `bloqueado`, `password_visible`, `fecha_inicio_ciclo_logros`) VALUES
+(1, 'Dra. Luz Stella Vallejo Trujillo', 'vallejo.trujillo.stella@gmail.com', 'stella.valejo@cocid.edu.mx', 'He%4daMX2r&%3bU<', '73156675784', 'stellavallejo', 'Stellavallejo*24', 'Luz Stella', 'Vallejo Trujillo', 'F', 'Docente', 'Investigación', '2026-01-01', '2026-12-31', 'uploads/fotos_docentes/stellavallejo.jpeg', 0, NULL, '2026-08-21 04:19:10'),
+(2, 'Mtro. Enrique Díaz Ocampo', 'doeo113900@gmail.com', 'enrique.diaz@cocid.edu.mx', '3YbME9qDNnGr2nC>', '7772181961', 'enriquedo', 'Enriquedo*24', 'Enrique', 'Díaz Ocampo', 'M', 'Docente', 'Tecnologías', '2026-01-01', '2026-11-30', 'uploads/fotos_docentes/enriquedo.jpg', 0, NULL, '2026-08-21 04:19:10'),
+(3, 'Mtra. Patricia Alejandra Cuevas Chávez', 'ale.cuevas.sanchez@gmail.com', 'alejandra.cuevas@cocid.edu.mx', '%Fe>Q6Q2nne<7eA%', '5646239830', 'alejandrac', 'Alejandrac*24', 'Patricia Alejandra', 'Cuevas Chávez', 'F', 'Docente', 'Big Data', '2025-01-01', '2026-12-31', 'uploads/fotos_docentes/alejandrac.png', 1, NULL, '2026-08-21 04:19:10'),
+(4, 'Dr. Jorge Alberto Nájera Salmerón', 'jans_101194@hotmail.com', 'jorge.najera@cocid.edu.mx', '', '5635774110', 'jorgenajera', 'Jorgenajera*24', 'Jorge Alberto', 'Nájera Salmerón', 'M', 'Docente', 'Sistemas', '2026-01-01', '2026-12-31', 'uploads/fotos_docentes/jorgenajera.jpg', 0, NULL, '2026-08-21 04:19:10'),
+(5, 'DR. Laura Iveth Catalán Godínez', 'lau.i.cat.godi@gmail.com', 'laura.catalan@cocid.edu.mx', '', '7775635874', 'lauracatalan', 'Lauracatalan*24', 'Laura Iveth', 'Catalán Godínez', 'F', 'Docente', 'Programación', '2025-01-01', '2026-12-31', 'uploads/fotos_docentes/lauracatalan.jpg', 0, NULL, '2026-08-21 04:19:10'),
+(6, 'Mtra. Areli Karina Martínez Tapia', 'karin.940721@gmail.com', 'areli.martinez@cocid.edu.mx', '', '2224413054', 'arelikmt', 'Arelikmt*24', 'Areli Karina', 'Martínez Tapia', 'M', 'Docente', 'Redes', '2025-01-01', '2026-12-31', 'uploads/fotos_docentes/arelikmt.jpg', 0, NULL, '2026-08-21 04:19:10'),
+(7, 'Mtro Daniel Flores Guerrero', 'dani.fguerrero@gmail.com', 'daniel@cocid.edu.mx', '', '7775626146', 'danielf', 'Danielf*2025', 'Daniel', 'Flores Guerrero', 'M', 'Docente', 'Bases de Datos', '2025-01-01', '2026-12-31', 'uploads/fotos_docentes/danielf.jpg', 0, NULL, '2026-08-21 04:19:10'),
+(8, 'Mtro Julio Vicente Guadarrama Olvera', 'jvicente.go@gmail.com', 'julio.guadarrama@cocid.edu.mx', '', '5527125822', 'juliog', 'Juliog*2025', 'Julio Vicente', 'Guadarrama Olvera', 'M', 'Docente', 'Redes', '2025-01-01', '2026-12-31', 'uploads/fotos_docentes/juliog.jpg', 0, NULL, '2026-08-21 04:19:10'),
+(9, 'Dra Violeta Larios Serrato', 'viosdatafactory@gmail.com', 'violeta.larios@cocid.edu.mx', '', '5523291068', 'violetal', 'Violetal*2025', 'Violeta', 'Larios Serrato', 'M', 'Docente', 'Big Data', '2025-01-01', '2026-12-31', 'uploads/foto_1785782686_9950.jpeg', 0, NULL, '2026-08-21 04:19:10'),
+(10, 'Mtro. Job José Martínez García', 'lic.martinez@gmail.com', 'job.martinez@cocid.edu.mx', 'jMSQJVrFyeC29yC>', '7351127515', 'jobj', 'Jobj*2025', 'Job José', 'Martínez García', 'M', 'Docente', 'Programación', '2025-01-01', '2026-12-31', 'uploads/fotos_docentes/jobj.jpeg', 1, NULL, '2026-08-21 04:19:10'),
+(11, 'Matra. Julia Guadalupe Juárez Hernández', 'julia.gjh163@gmail.com', 'julia.juarez@cocid.edu.mx', '', '4442358921', 'juliaju', 'Juliaju*25', 'Julia Guadalupe', 'Juárez Hernández', 'F', 'Docente', 'Investigación', '2025-01-01', '2026-12-31', 'uploads/fotos_docentes/juliaju.jpeg', 0, NULL, '2026-08-21 04:19:10'),
+(12, 'Mtro. Juan Antonio Miguel Ruiz', 'D20ce065@cenidet.tecnm.mx', 'juan.miguel@cocid.edu.mx', '', '7771754302', 'juanmi', 'Juanmi*25', 'Juan Antonio', 'Miguel Ruiz', 'M', 'Docente', 'Sistemas', '2025-01-01', '2026-12-31', 'uploads/fotos_docentes/juanmi.jpeg', 0, NULL, '2026-08-21 04:19:10'),
+(13, 'Dr. Gabriel Dorantes Argandar', 'gabriel.dorantes@cocid.edu.mx', 'gabriel.dorantes@cocid.edu.mx', '', '7771756899', 'gabrield', 'Gabrield*m24', 'Gabriel', 'Dorantes Argandar', 'M', 'Docente', 'Investigación', '2025-01-01', '2026-12-31', 'uploads/foto_1773532983_1025.jpeg', 0, NULL, '2026-08-21 04:19:10'),
+(14, 'Dra. María Yasmín Hernández Pérez', 'yasminhp@hotmail.com', 'yasmin.hernanez@cocid.edu.mx', '', '7771404292', 'myasmin', 'Myasmin*2025', 'María Yasmín', 'Hernández Pérez', 'F', 'Docente', 'Big Data', '2025-01-01', '2026-12-31', 'uploads/foto_1785782431_9462.jpeg', 1, NULL, '2026-08-21 04:19:10'),
+(15, 'Dr. Javier Ortiz Hernández', 'javier.oh@hotmail.com', 'javier.ortiz@cocid.edu.mx', '', '7771304582', 'jortiz', 'Jortiz*2025', 'Javier', 'Ortiz Hernández', 'M', 'Docente', 'Redes', '2025-01-01', '2026-12-31', 'uploads/foto_1785782632_1502.jpeg', 1, NULL, '2026-08-21 04:19:10'),
+(16, 'Dra. Jennyffer Rosales Méndez', 'jenny28rm@gmail.com', 'jennyffer.rosales@cocid.edu.mx', '', '7351205772', 'jennyfferr', 'Jennyfferr*2025', 'Jennyffer', 'Rosales Méndez', 'M', 'Docente', 'Programación', '2025-01-01', '2026-12-31', 'uploads/foto_1786255941_5307.jpeg', 0, NULL, '2026-08-21 04:19:10'),
+(17, 'Dr. Jonathan Villanueva Tavira', 'jonathan.villanueva.tavira@gmail.com', '', '', '7771034375', 'jonathanv', 'Jonathanv*2025', 'Jonathan', 'Villanueva Tavira', 'M', 'Docente', 'Investigación', '2025-01-01', '2025-12-31', '', 0, NULL, '2026-08-21 04:19:10');
+
+--
+-- Índices para tablas volcadas
+--
+
+--
+-- Indices de la tabla `docentes`
+--
+ALTER TABLE `docentes`
+  ADD PRIMARY KEY (`id`);
+
+--
+-- AUTO_INCREMENT de las tablas volcadas
+--
+
+--
+-- AUTO_INCREMENT de la tabla `docentes`
+--
+ALTER TABLE `docentes`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=18;
+COMMIT;
+
+/*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;
+/*!40101 SET CHARACTER_SET_RESULTS=@OLD_CHARACTER_SET_RESULTS */;
+/*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;

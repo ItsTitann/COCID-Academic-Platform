@@ -15,11 +15,14 @@ import {
   CheckCheck,
   ArrowRight,
   Loader2,
-  X
+  X,
+  Eye
 } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
 import { ROUTES } from '../routes/routes.config';
 import { notificationService } from '../services/notificationService';
+import { similarityService } from '../services/similarityService';
+import { PdfPreviewModal } from '../components/common/PdfPreviewModal';
 import type { NotificationRecord, NotificationType } from '../types/notification.types';
 
 const roleLabels: Record<string, { label: string; bg: string; text: string; border: string }> = {
@@ -74,6 +77,9 @@ export const Navbar: React.FC = () => {
   const [unreadCount, setUnreadCount] = useState<number>(0);
   const [recentNotifs, setRecentNotifs] = useState<NotificationRecord[]>([]);
   const [isLoadingNotifs, setIsLoadingNotifs] = useState<boolean>(false);
+  const [approvingDocId, setApprovingDocId] = useState<string | null>(null);
+  const [rejectingDocId, setRejectingDocId] = useState<string | null>(null);
+  const [previewDocInfo, setPreviewDocInfo] = useState<{ fileUrl: string; title?: string; fileName?: string } | null>(null);
 
   const fullName = user?.nombre && user?.apellido 
     ? `${user.nombre} ${user.apellido}` 
@@ -192,6 +198,105 @@ export const Navbar: React.FC = () => {
     }
   };
 
+  // Aprobar documento institucional directamente desde la notificación
+  const handleApproveDoc = async (e: React.MouseEvent, notif: NotificationRecord) => {
+    e.stopPropagation();
+    if (!notif.relatedId) return;
+
+    try {
+      setApprovingDocId(notif.relatedId);
+      await similarityService.approveInstitutionalDocument(notif.relatedId);
+      await notificationService.markAsRead(notif.id);
+
+      setRecentNotifs((prev) =>
+        prev.map((item) =>
+          item.id === notif.id
+            ? {
+                ...item,
+                isRead: true,
+                institutionalDoc: {
+                  id: notif.relatedId!,
+                  title: notif.title,
+                  status: 'APPROVED',
+                },
+              }
+            : item
+        )
+      );
+      await fetchUnreadCount();
+    } catch (err: any) {
+      alert('Error al aprobar e indexar el documento: ' + (err.response?.data?.message || err.message));
+    } finally {
+      setApprovingDocId(null);
+    }
+  };
+
+  // Rechazar documento institucional directamente desde la notificación
+  const handleRejectDoc = async (e: React.MouseEvent, notif: NotificationRecord) => {
+    e.stopPropagation();
+    if (!notif.relatedId) return;
+
+    const reason = window.prompt('Ingrese el motivo del rechazo (opcional):');
+    if (reason === null) return; // Usuario canceló
+
+    try {
+      setRejectingDocId(notif.relatedId);
+      await similarityService.rejectInstitutionalDocument(notif.relatedId, reason.trim() || undefined);
+      await notificationService.markAsRead(notif.id);
+
+      setRecentNotifs((prev) =>
+        prev.map((item) =>
+          item.id === notif.id
+            ? {
+                ...item,
+                isRead: true,
+                institutionalDoc: {
+                  id: notif.relatedId!,
+                  title: notif.title,
+                  status: 'REJECTED',
+                },
+              }
+            : item
+        )
+      );
+      await fetchUnreadCount();
+    } catch (err: any) {
+      alert('Error al rechazar el documento: ' + (err.response?.data?.message || err.message));
+    } finally {
+      setRejectingDocId(null);
+    }
+  };
+
+  // Previsualizar documento PDF desde la notificación
+  const handlePreviewDocFromNotif = async (e: React.MouseEvent, notif: NotificationRecord) => {
+    e.stopPropagation();
+    if (!notif.relatedId) return;
+
+    if (notif.institutionalDoc?.fileUrl) {
+      setPreviewDocInfo({
+        fileUrl: notif.institutionalDoc.fileUrl,
+        title: notif.institutionalDoc.title || notif.title,
+        fileName: notif.institutionalDoc.fileName,
+      });
+      return;
+    }
+
+    try {
+      const res = await similarityService.getInstitutionalDocumentById(notif.relatedId);
+      if (res.data?.fileUrl) {
+        setPreviewDocInfo({
+          fileUrl: res.data.fileUrl,
+          title: res.data.title,
+          fileName: res.data.fileName,
+        });
+      } else {
+        alert('No se encontró el archivo del documento institucional.');
+      }
+    } catch (err: any) {
+      alert('Error al obtener el documento: ' + (err.response?.data?.message || err.message));
+    }
+  };
+
   // Cerrar dropdowns al hacer clic fuera
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -301,44 +406,131 @@ export const Navbar: React.FC = () => {
                   </div>
                 ) : (
                   recentNotifs.map((n) => {
-                    const isPendingRequest = isAdmin && n.type === 'NEW_CHANGE_REQUEST' && (n.changeRequestStatus === 'PENDING' || n.changeRequestStatus === undefined);
+                    const isInstDocNotification = isAdmin && Boolean(n.relatedId) && (
+                      Boolean(n.institutionalDoc) ||
+                      n.title.toLowerCase().includes('documento') ||
+                      n.message.toLowerCase().includes('conocimiento') ||
+                      n.message.toLowerCase().includes('validación')
+                    );
+                    const isPendingInstDoc = isInstDocNotification && (n.institutionalDoc ? n.institutionalDoc.status === 'PENDING' : !n.isRead);
+                    const isApprovedInstDoc = isInstDocNotification && n.institutionalDoc?.status === 'APPROVED';
+                    const isRejectedInstDoc = isInstDocNotification && n.institutionalDoc?.status === 'REJECTED';
+
+                    const isPendingChangeRequest = !isInstDocNotification && isAdmin && n.type === 'NEW_CHANGE_REQUEST' && (n.changeRequestStatus === 'PENDING' || n.changeRequestStatus === undefined);
 
                     return (
                       <div
                         key={n.id}
                         className="group relative"
                       >
-                        <button
-                          type="button"
+                        <div
                           onClick={() => handleNotificationClick(n)}
-                          className={`w-full text-left p-3.5 pr-9 flex items-start space-x-3 hover:bg-[#1F2937]/70 transition-colors cursor-pointer ${
-                            !n.isRead || isPendingRequest ? 'bg-blue-950/25' : ''
+                          className={`w-full text-left p-3.5 pr-9 flex flex-col space-y-2 hover:bg-[#1F2937]/70 transition-colors cursor-pointer ${
+                            !n.isRead || isPendingChangeRequest || isPendingInstDoc ? 'bg-blue-950/25' : ''
                           }`}
                         >
-                          <div className="mt-0.5 shrink-0">
-                            {getNotifIcon(n.type)}
-                          </div>
-                          <div className="min-w-0 flex-1 space-y-0.5">
-                            <div className="flex items-center justify-between gap-1">
-                              <p className={`text-xs font-bold truncate ${!n.isRead || isPendingRequest ? 'text-white' : 'text-slate-300'}`}>
-                                {n.title}
-                              </p>
-                              {isPendingRequest ? (
-                                <span className="px-1.5 py-0.2 rounded bg-[#D4AF37]/20 text-[#D4AF37] border border-[#D4AF37]/30 text-[9px] font-bold shrink-0">
-                                  Pendiente
-                                </span>
-                              ) : !n.isRead ? (
-                                <span className="w-1.5 h-1.5 rounded-full bg-[#14B8A6] shrink-0" />
-                              ) : null}
+                          <div className="flex items-start space-x-3">
+                            <div className="mt-0.5 shrink-0">
+                              {getNotifIcon(n.type)}
                             </div>
-                            <p className="text-[11px] text-slate-400 line-clamp-2 leading-relaxed">
-                              {n.message}
-                            </p>
-                            <span className="text-[10px] text-slate-500 font-mono block pt-0.5">
-                              {formatRelativeTime(n.createdAt)}
-                            </span>
+                            <div className="min-w-0 flex-1 space-y-0.5">
+                              <div className="flex items-center justify-between gap-1">
+                                <p className={`text-xs font-bold truncate ${!n.isRead || isPendingChangeRequest || isPendingInstDoc ? 'text-white' : 'text-slate-300'}`}>
+                                  {n.title}
+                                </p>
+                                {isPendingChangeRequest || isPendingInstDoc ? (
+                                  <span className="px-1.5 py-0.2 rounded bg-[#D4AF37]/20 text-[#D4AF37] border border-[#D4AF37]/30 text-[9px] font-bold shrink-0">
+                                    Pendiente
+                                  </span>
+                                ) : isApprovedInstDoc ? (
+                                  <span className="px-1.5 py-0.2 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-[9px] font-bold shrink-0">
+                                    Aprobado
+                                  </span>
+                                ) : isRejectedInstDoc ? (
+                                  <span className="px-1.5 py-0.2 rounded bg-rose-500/20 text-rose-300 border border-rose-500/30 text-[9px] font-bold shrink-0">
+                                    Rechazado
+                                  </span>
+                                ) : !n.isRead ? (
+                                  <span className="w-1.5 h-1.5 rounded-full bg-[#14B8A6] shrink-0" />
+                                ) : null}
+                              </div>
+                              <p className="text-[11px] text-slate-400 line-clamp-2 leading-relaxed">
+                                {n.message}
+                              </p>
+                              <span className="text-[10px] text-slate-500 font-mono block pt-0.5">
+                                {formatRelativeTime(n.createdAt)}
+                              </span>
+                            </div>
                           </div>
-                        </button>
+
+                          {/* Acciones directas para propuesta de documento institucional */}
+                          {isPendingInstDoc && (
+                            <div className="flex items-center gap-1.5 pt-1.5 border-t border-slate-800/80">
+                              {/* Botón Ver PDF */}
+                              <button
+                                type="button"
+                                onClick={(e) => handlePreviewDocFromNotif(e, n)}
+                                className="py-1.5 px-2.5 rounded-lg bg-blue-600/30 hover:bg-blue-600/50 text-blue-200 border border-blue-500/40 text-[11px] font-bold flex items-center justify-center gap-1 transition-colors cursor-pointer"
+                                title="Previsualizar documento PDF"
+                              >
+                                <Eye className="w-3.5 h-3.5 text-blue-300" />
+                                <span>Ver</span>
+                              </button>
+
+                              {/* Botón Aprobar */}
+                              <button
+                                type="button"
+                                disabled={approvingDocId === n.relatedId || rejectingDocId === n.relatedId}
+                                onClick={(e) => handleApproveDoc(e, n)}
+                                className="flex-1 py-1.5 px-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer shadow-sm disabled:opacity-50"
+                              >
+                                {approvingDocId === n.relatedId ? (
+                                  <>
+                                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                                    <span>Vectorizando...</span>
+                                  </>
+                                ) : (
+                                  <>
+                                    <CheckCircle2 className="w-3.5 h-3.5" />
+                                    <span>Aprobar</span>
+                                  </>
+                                )}
+                              </button>
+
+                              {/* Botón Rechazar */}
+                              <button
+                                type="button"
+                                disabled={approvingDocId === n.relatedId || rejectingDocId === n.relatedId}
+                                onClick={(e) => handleRejectDoc(e, n)}
+                                className="flex-1 py-1.5 px-2 rounded-lg bg-rose-600/30 hover:bg-rose-600/50 text-rose-200 border border-rose-500/40 text-[11px] font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
+                              >
+                                {rejectingDocId === n.relatedId ? (
+                                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                                ) : (
+                                  <XCircle className="w-3.5 h-3.5 text-rose-300" />
+                                )}
+                                <span>Rechazar</span>
+                              </button>
+                            </div>
+                          )}
+
+                          {isApprovedInstDoc && (
+                            <div className="flex items-center justify-between gap-1 pt-1 text-[10px] text-emerald-400 font-medium">
+                              <div className="flex items-center gap-1">
+                                <CheckCircle2 className="w-3 h-3 shrink-0" />
+                                <span>Indexado en RAG</span>
+                              </div>
+                              <button
+                                type="button"
+                                onClick={(e) => handlePreviewDocFromNotif(e, n)}
+                                className="text-blue-300 hover:text-white flex items-center gap-1 text-[10px] font-bold p-0.5 rounded cursor-pointer"
+                              >
+                                <Eye className="w-3 h-3" />
+                                <span>Ver PDF</span>
+                              </button>
+                            </div>
+                          )}
+                        </div>
 
                         {/* Botón X discreto para quitar de la campana */}
                         <button
@@ -495,6 +687,15 @@ export const Navbar: React.FC = () => {
           )}
         </div>
       </div>
+
+      {/* Modal de Previsualización de Documento PDF */}
+      <PdfPreviewModal
+        isOpen={Boolean(previewDocInfo)}
+        onClose={() => setPreviewDocInfo(null)}
+        fileUrl={previewDocInfo?.fileUrl || ''}
+        title={previewDocInfo?.title}
+        fileName={previewDocInfo?.fileName}
+      />
     </header>
   );
 };

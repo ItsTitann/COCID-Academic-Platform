@@ -129,6 +129,7 @@ export interface NotificationResponse {
   expiresAt?: Date | null;
   createdAt: Date;
   changeRequestStatus?: ChangeRequestStatus | null;
+  institutionalDoc?: { id: string; title: string; status: string; fileUrl?: string; fileName?: string } | null;
 }
 
 export interface RequestProfileUpdateDTO {

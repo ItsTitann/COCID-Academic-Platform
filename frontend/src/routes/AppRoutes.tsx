@@ -14,6 +14,8 @@ import { LsmPage } from '../pages/lsm/LsmPage';
 import { ScholarshipsPage } from '../pages/scholarships/ScholarshipsPage';
 import { NotificationsPage } from '../pages/notifications/NotificationsPage';
 import { AuditPage } from '../pages/audit/AuditPage';
+import { ConfiguracionPage } from '../pages/admin/ConfiguracionPage';
+import { ConocimientoInstitucionalPage } from '../pages/admin/ConocimientoInstitucionalPage';
 import { NotFoundPage } from '../pages/NotFoundPage';
 
 export const AppRoutes: React.FC = () => {
@@ -52,6 +54,26 @@ export const AppRoutes: React.FC = () => {
             element={
               <AdminRoute>
                 <AuditPage />
+              </AdminRoute>
+            }
+          />
+
+          {/* Configuración de IA Institucional: Solo para ADMIN */}
+          <Route
+            path={ROUTES.CONFIG}
+            element={
+              <AdminRoute>
+                <ConfiguracionPage />
+              </AdminRoute>
+            }
+          />
+
+          {/* Base de Conocimiento Institucional RAG: Solo para ADMIN */}
+          <Route
+            path={ROUTES.KNOWLEDGE_BASE}
+            element={
+              <AdminRoute>
+                <ConocimientoInstitucionalPage />
               </AdminRoute>
             }
           />

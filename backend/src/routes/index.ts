@@ -8,6 +8,7 @@ import scholarshipRoutes from './scholarshipRoutes.js';
 import changeRequestRoutes from './changeRequestRoutes.js';
 import notificationRoutes from './notificationRoutes.js';
 import auditRoutes from './auditRoutes.js';
+import configRoutes from './configRoutes.js';
 
 const router = Router();
 
@@ -21,6 +22,7 @@ router.use('/scholarships', scholarshipRoutes);
 router.use('/change-requests', changeRequestRoutes);
 router.use('/notifications', notificationRoutes);
 router.use('/audit-logs', auditRoutes);
+router.use('/config', configRoutes);
 
 // Health Check
 router.get('/health', (_req, res) => {

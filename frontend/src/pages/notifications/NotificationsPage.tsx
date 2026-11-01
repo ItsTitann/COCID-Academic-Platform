@@ -22,6 +22,8 @@ import {
 import { useAuth } from '../../hooks/useAuth';
 import { notificationService } from '../../services/notificationService';
 import { changeRequestService } from '../../services/changeRequestService';
+import { similarityService } from '../../services/similarityService';
+import { PdfPreviewModal } from '../../components/common/PdfPreviewModal';
 import type { NotificationRecord, NotificationType } from '../../types/notification.types';
 import type { 
   ChangeRequestRecord, 
@@ -98,6 +100,11 @@ export const NotificationsPage: React.FC = () => {
   const [rejectingRequest, setRejectingRequest] = useState<ChangeRequestRecord | null>(null);
   const [rejectionReason, setRejectionReason] = useState('');
   const [isRejecting, setIsRejecting] = useState(false);
+
+  // Estados de acción directa en documentos institucionales
+  const [approvingDocId, setApprovingDocId] = useState<string | null>(null);
+  const [rejectingDocId, setRejectingDocId] = useState<string | null>(null);
+  const [previewDocInfo, setPreviewDocInfo] = useState<{ fileUrl: string; title?: string; fileName?: string } | null>(null);
 
   // Sincronizar tab desde query param
   useEffect(() => {
@@ -219,6 +226,124 @@ export const NotificationsPage: React.FC = () => {
       setFeedback({ type: 'error', message: errorMsg });
     } finally {
       setIsRejecting(false);
+    }
+  };
+
+  // Aprobar documento institucional directamente desde la notificación
+  const handleApproveInstitutionalDoc = async (notif: NotificationRecord) => {
+    if (!notif.relatedId) return;
+
+    try {
+      setApprovingDocId(notif.relatedId);
+      const res = await similarityService.approveInstitutionalDocument(notif.relatedId);
+      await notificationService.markAsRead(notif.id);
+
+      const chunks = res.data?.indexing?.total_chunks ? ` (${res.data.indexing.total_chunks} fragmentos vectorizados en RAG)` : '';
+      setFeedback({
+        type: 'success',
+        message: `Documento aprobado e indexado exitosamente${chunks}.`
+      });
+
+      // Actualizar estado local
+      setNotifications((prev) =>
+        prev.map((item) =>
+          item.id === notif.id
+            ? {
+                ...item,
+                isRead: true,
+                institutionalDoc: {
+                  id: notif.relatedId!,
+                  title: notif.title,
+                  status: 'APPROVED',
+                },
+              }
+            : item
+        )
+      );
+    } catch (err: any) {
+      setFeedback({
+        type: 'error',
+        message: 'Error al indexar el documento: ' + (err.response?.data?.message || err.message)
+      });
+    } finally {
+      setApprovingDocId(null);
+    }
+  };
+
+  // Rechazar documento institucional directamente desde la notificación
+  const handleRejectInstitutionalDoc = async (notif: NotificationRecord) => {
+    if (!notif.relatedId) return;
+
+    const reason = window.prompt('Ingrese el motivo del rechazo (opcional):');
+    if (reason === null) return;
+
+    try {
+      setRejectingDocId(notif.relatedId);
+      await similarityService.rejectInstitutionalDocument(notif.relatedId, reason.trim() || undefined);
+      await notificationService.markAsRead(notif.id);
+
+      setFeedback({
+        type: 'success',
+        message: 'Documento institucional rechazado correctamente.'
+      });
+
+      setNotifications((prev) =>
+        prev.map((item) =>
+          item.id === notif.id
+            ? {
+                ...item,
+                isRead: true,
+                institutionalDoc: {
+                  id: notif.relatedId!,
+                  title: notif.title,
+                  status: 'REJECTED',
+                },
+              }
+            : item
+        )
+      );
+    } catch (err: any) {
+      setFeedback({
+        type: 'error',
+        message: 'Error al rechazar el documento: ' + (err.response?.data?.message || err.message)
+      });
+    } finally {
+      setRejectingDocId(null);
+    }
+  };
+
+  // Previsualizar documento PDF desde la notificación
+  const handlePreviewDocFromNotif = async (notif: NotificationRecord) => {
+    if (!notif.relatedId) return;
+
+    if (notif.institutionalDoc?.fileUrl) {
+      setPreviewDocInfo({
+        fileUrl: notif.institutionalDoc.fileUrl,
+        title: notif.institutionalDoc.title || notif.title,
+        fileName: notif.institutionalDoc.fileName,
+      });
+      return;
+    }
+
+    try {
+      const res = await similarityService.getInstitutionalDocumentById(notif.relatedId);
+      if (res.data?.fileUrl) {
+        setPreviewDocInfo({
+          fileUrl: res.data.fileUrl,
+          title: res.data.title,
+          fileName: res.data.fileName,
+        });
+      } else {
+        setFeedback({
+          type: 'error',
+          message: 'No se encontró el archivo del documento institucional solicitado.'
+        });
+      }
+    } catch (err: any) {
+      setFeedback({
+        type: 'error',
+        message: 'Error al obtener el documento: ' + (err.response?.data?.message || err.message)
+      });
     }
   };
 
@@ -545,8 +670,77 @@ export const NotificationsPage: React.FC = () => {
                       </button>
                     )}
 
-                    {/* Si la notificación refiere a una solicitud y el usuario es ADMIN */}
-                    {isAdmin && n.relatedId && n.type === 'NEW_CHANGE_REQUEST' && (
+                    {/* Botones de acción para Propuesta de Documento Institucional (Solo ADMIN) */}
+                    {isAdmin && n.relatedId && (Boolean(n.institutionalDoc) || n.title.toLowerCase().includes('documento') || n.message.toLowerCase().includes('conocimiento') || n.message.toLowerCase().includes('validación')) ? (
+                      (n.institutionalDoc ? n.institutionalDoc.status === 'PENDING' : !n.isRead) ? (
+                        <div className="flex flex-wrap items-center gap-2">
+                          {/* Botón Previsualizar PDF */}
+                          <button
+                            type="button"
+                            onClick={() => handlePreviewDocFromNotif(n)}
+                            className="px-3 py-1.5 rounded-xl text-xs font-bold text-[#2563EB] bg-blue-50 hover:bg-blue-100 border border-blue-200 flex items-center space-x-1.5 transition-all cursor-pointer shadow-xs"
+                            title="Previsualizar documento PDF"
+                          >
+                            <Eye className="w-3.5 h-3.5" />
+                            <span>Ver Documento</span>
+                          </button>
+
+                          <button
+                            type="button"
+                            disabled={approvingDocId === n.relatedId || rejectingDocId === n.relatedId}
+                            onClick={() => handleApproveInstitutionalDoc(n)}
+                            className="px-3.5 py-1.5 rounded-xl text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 shadow-sm flex items-center space-x-1.5 transition-all cursor-pointer disabled:opacity-50"
+                          >
+                            {approvingDocId === n.relatedId ? (
+                              <>
+                                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                                <span>Vectorizando...</span>
+                              </>
+                            ) : (
+                              <>
+                                <CheckCircle2 className="w-3.5 h-3.5" />
+                                <span>Aprobar</span>
+                              </>
+                            )}
+                          </button>
+
+                          <button
+                            type="button"
+                            disabled={approvingDocId === n.relatedId || rejectingDocId === n.relatedId}
+                            onClick={() => handleRejectInstitutionalDoc(n)}
+                            className="px-3.5 py-1.5 rounded-xl text-xs font-bold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 flex items-center space-x-1.5 transition-all cursor-pointer disabled:opacity-50"
+                          >
+                            {rejectingDocId === n.relatedId ? (
+                              <Loader2 className="w-3.5 h-3.5 animate-spin text-rose-600" />
+                            ) : (
+                              <XCircle className="w-3.5 h-3.5 text-rose-600" />
+                            )}
+                            <span>Rechazar</span>
+                          </button>
+                        </div>
+                      ) : n.institutionalDoc?.status === 'APPROVED' ? (
+                        <div className="flex items-center space-x-2">
+                          <span className="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-bold flex items-center gap-1">
+                            <CheckCircle2 className="w-3.5 h-3.5" />
+                            <span>Indexado</span>
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => handlePreviewDocFromNotif(n)}
+                            className="px-2.5 py-1 rounded-lg bg-blue-50 text-[#2563EB] hover:bg-blue-100 border border-blue-200 text-xs font-bold flex items-center gap-1 cursor-pointer"
+                            title="Previsualizar documento PDF"
+                          >
+                            <Eye className="w-3.5 h-3.5" />
+                            <span>Ver PDF</span>
+                          </button>
+                        </div>
+                      ) : n.institutionalDoc?.status === 'REJECTED' ? (
+                        <span className="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 border border-rose-200 text-xs font-bold flex items-center gap-1">
+                          <XCircle className="w-3.5 h-3.5" />
+                          <span>Rechazado</span>
+                        </span>
+                      ) : null
+                    ) : isAdmin && n.relatedId && n.type === 'NEW_CHANGE_REQUEST' ? (
                       <button
                         type="button"
                         onClick={() => {
@@ -559,7 +753,7 @@ export const NotificationsPage: React.FC = () => {
                         <Eye className="w-3.5 h-3.5" />
                         <span>Ver Solicitud</span>
                       </button>
-                    )}
+                    ) : null}
 
                     {/* Si es de perfil, enlace a perfil */}
                     {(n.type === 'REQUEST_APPROVED' || n.type === 'REQUEST_REJECTED') && (
@@ -1026,6 +1220,15 @@ export const NotificationsPage: React.FC = () => {
           </div>
         </div>
       )}
+
+      {/* Modal de Previsualización de Documento Institucional PDF */}
+      <PdfPreviewModal
+        isOpen={Boolean(previewDocInfo)}
+        onClose={() => setPreviewDocInfo(null)}
+        fileUrl={previewDocInfo?.fileUrl || ''}
+        title={previewDocInfo?.title}
+        fileName={previewDocInfo?.fileName}
+      />
     </div>
   );
 };

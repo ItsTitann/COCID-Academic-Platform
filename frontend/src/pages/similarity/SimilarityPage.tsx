@@ -9,17 +9,24 @@ import {
   Trash2, 
   FileText, 
   CheckCircle2, 
-  Sparkles
+  Sparkles,
+  BookOpen
 } from 'lucide-react';
+import { useAuth } from '../../hooks/useAuth';
 import { similarityService } from '../../services/similarityService';
-import type { SimilarityReport } from '../../types/similarity.types';
+import type { SimilarityReport, DailyQuotaInfo } from '../../types/similarity.types';
 import { SimilarityUpload } from '../../components/modules/similarity/SimilarityUpload';
 import { SimilarityStatus } from '../../components/modules/similarity/SimilarityStatus';
 import { SimilarityMetrics } from '../../components/modules/similarity/SimilarityMetrics';
 import { SimilarityViewer } from '../../components/modules/similarity/SimilarityViewer';
 import { SimilaritySources } from '../../components/modules/similarity/SimilaritySources';
+import { InstitutionalUploadModal } from '../../components/modules/similarity/InstitutionalUploadModal';
+import { generateSimilarityPdf } from '../../utils/pdfReportGenerator';
 
 export const SimilarityPage: React.FC = () => {
+  const { user } = useAuth();
+  const canProposeDocument = user?.rol === 'TEACHER' || user?.rol === 'ADMIN';
+
   // Estados principales de flujo
   const [currentView, setCurrentView] = useState<'UPLOAD' | 'RESULTS' | 'HISTORY'>('UPLOAD');
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
@@ -31,11 +38,27 @@ export const SimilarityPage: React.FC = () => {
   const [isLoadingHistory, setIsLoadingHistory] = useState(false);
   const [selectedFragmentId, setSelectedFragmentId] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [successToast, setSuccessToast] = useState<string | null>(null);
+  const [isProposeModalOpen, setIsProposeModalOpen] = useState(false);
+  const [isExportingPdf, setIsExportingPdf] = useState(false);
+  const [dailyQuota, setDailyQuota] = useState<DailyQuotaInfo | null>(null);
 
-  // Cargar historial de reportes al montar
+  // Cargar historial de reportes y cuota diaria al montar
   useEffect(() => {
     fetchHistory();
+    fetchQuota();
   }, []);
+
+  const fetchQuota = async () => {
+    try {
+      const res = await similarityService.getDailyQuota();
+      if (res.data) {
+        setDailyQuota(res.data);
+      }
+    } catch (err: any) {
+      console.error('Error al consultar cuota diaria:', err);
+    }
+  };
 
   const fetchHistory = async () => {
     try {
@@ -111,10 +134,16 @@ export const SimilarityPage: React.FC = () => {
       setIsProcessing(false);
       setCurrentView('RESULTS');
       fetchHistory(); // Actualizar historial en segundo plano
+      fetchQuota();   // Actualizar cuota de escaneos consumida
     } catch (err: any) {
       setIsUploading(false);
       setIsProcessing(false);
-      setErrorMessage(err.message || 'Ocurrió un error durante el procesamiento.');
+      const serverMsg = err.response?.data?.message;
+      const isQuotaErr = err.response?.data?.code === 'DAILY_QUOTA_EXCEEDED' || err.response?.status === 429;
+      setErrorMessage(serverMsg || err.message || 'Ocurrió un error durante el procesamiento.');
+      if (isQuotaErr) {
+        fetchQuota();
+      }
     }
   };
 
@@ -151,8 +180,27 @@ export const SimilarityPage: React.FC = () => {
     }
   };
 
-  const handlePrintOrExport = () => {
-    window.print();
+  const handlePrintOrExport = async () => {
+    if (!currentReport) return;
+    try {
+      setIsExportingPdf(true);
+      const userFullName = user ? `${user.nombre} ${user.apellido}` : 'Investigador / Usuario COCID';
+      const userEmail = user?.email || '';
+
+      generateSimilarityPdf({
+        report: currentReport,
+        userFullName,
+        userEmail,
+      });
+
+      setSuccessToast('Reporte PDF generado y descargado exitosamente con formato institucional.');
+      setTimeout(() => setSuccessToast(null), 4000);
+    } catch (err: any) {
+      console.error('Error al generar PDF de similitud:', err);
+      setErrorMessage('Error al compilar el reporte PDF: ' + (err?.message || 'Error desconocido'));
+    } finally {
+      setIsExportingPdf(false);
+    }
   };
 
   return (
@@ -180,14 +228,26 @@ export const SimilarityPage: React.FC = () => {
         </div>
 
         {/* Botones de Navegación de Vistas */}
-        <div className="flex items-center space-x-2 self-start md:self-center shrink-0">
+        <div className="flex flex-wrap items-center gap-2 self-start md:self-center shrink-0">
+          {canProposeDocument && (
+            <button
+              type="button"
+              onClick={() => setIsProposeModalOpen(true)}
+              className="px-4 py-2 rounded-xl text-xs font-bold flex items-center space-x-2 transition-all bg-[#14B8A6]/20 text-[#14B8A6] hover:bg-[#14B8A6]/30 border border-[#14B8A6]/40 shadow-xs cursor-pointer"
+              title="Proponer Manuscrito o Tesis a la Base de Conocimiento Institucional"
+            >
+              <BookOpen className="w-4 h-4 text-[#14B8A6]" />
+              <span>Proponer Documento PDF</span>
+            </button>
+          )}
+
           <button
             type="button"
             onClick={() => {
               handleClearFile();
               setCurrentView('UPLOAD');
             }}
-            className={`px-4 py-2 rounded-xl text-xs font-bold flex items-center space-x-2 transition-all ${
+            className={`px-4 py-2 rounded-xl text-xs font-bold flex items-center space-x-2 transition-all cursor-pointer ${
               currentView === 'UPLOAD'
                 ? 'bg-[#2563EB] text-white shadow-md'
                 : 'bg-[#1F2937] text-slate-300 hover:text-white hover:bg-slate-700'
@@ -200,7 +260,7 @@ export const SimilarityPage: React.FC = () => {
           <button
             type="button"
             onClick={() => setCurrentView('HISTORY')}
-            className={`px-4 py-2 rounded-xl text-xs font-bold flex items-center space-x-2 transition-all ${
+            className={`px-4 py-2 rounded-xl text-xs font-bold flex items-center space-x-2 transition-all cursor-pointer ${
               currentView === 'HISTORY'
                 ? 'bg-[#2563EB] text-white shadow-md'
                 : 'bg-[#1F2937] text-slate-300 hover:text-white hover:bg-slate-700'
@@ -211,6 +271,23 @@ export const SimilarityPage: React.FC = () => {
           </button>
         </div>
       </div>
+
+      {/* Banner de Confirmación para Propuesta de Documento */}
+      {successToast && (
+        <div className="flex items-center justify-between p-4 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-xl text-xs font-medium shadow-sm animate-fadeIn">
+          <div className="flex items-center space-x-2">
+            <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+            <span>{successToast}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setSuccessToast(null)}
+            className="text-emerald-700 hover:text-emerald-900 font-bold ml-2 cursor-pointer"
+          >
+            ✕
+          </button>
+        </div>
+      )}
 
       {/* ========================================================================= */}
       {/* VISTA 1: CARGA DE MANUSCRITOS Y PROCESAMIENTO NLP */}
@@ -249,6 +326,7 @@ export const SimilarityPage: React.FC = () => {
             isUploading={isUploading}
             isProcessing={isProcessing}
             error={errorMessage}
+            dailyQuota={dailyQuota}
           />
 
           {/* Acceso Rápido al Historial Reciente si existe */}
@@ -333,10 +411,21 @@ export const SimilarityPage: React.FC = () => {
               <button
                 type="button"
                 onClick={handlePrintOrExport}
-                className="px-4 py-2 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center space-x-2 transition-colors"
+                disabled={isExportingPdf}
+                className="px-4 py-2 rounded-xl text-xs font-bold bg-[#0B1F3A] hover:bg-[#1E3A8A] text-white flex items-center space-x-2 transition-all shadow-sm border border-slate-700 disabled:opacity-60"
+                title="Generar y descargar informe formal en PDF"
               >
-                <Download className="w-4 h-4" />
-                <span>Exportar / Imprimir</span>
+                {isExportingPdf ? (
+                  <>
+                    <RefreshCw className="w-4 h-4 animate-spin text-blue-300" />
+                    <span>Compilando PDF...</span>
+                  </>
+                ) : (
+                  <>
+                    <Download className="w-4 h-4 text-blue-300" />
+                    <span>Exportar / Imprimir Reporte</span>
+                  </>
+                )}
               </button>
 
               <button
@@ -360,6 +449,8 @@ export const SimilarityPage: React.FC = () => {
             sourcesCount={currentReport.sourcesCount}
             totalWords={currentReport.totalWords}
             totalPages={currentReport.totalPages}
+            tokensConsumed={currentReport.matchesData?.summary?.tokensConsumed}
+            batchMode={currentReport.matchesData?.summary?.batchMode}
           />
 
           {/* Estructura Dividida (Split Screen): Visor de Documento a la izquierda y Fuentes a la derecha */}
@@ -535,6 +626,16 @@ export const SimilarityPage: React.FC = () => {
           )}
         </div>
       )}
+
+      {/* Modal Reutilizable para Proponer Documento PDF */}
+      <InstitutionalUploadModal
+        isOpen={isProposeModalOpen}
+        onClose={() => setIsProposeModalOpen(false)}
+        onSuccess={(msg) => {
+          setSuccessToast(msg);
+          setTimeout(() => setSuccessToast(null), 8000);
+        }}
+      />
     </div>
   );
 };

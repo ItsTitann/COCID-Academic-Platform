@@ -1,6 +1,7 @@
 import express, { Express } from 'express';
 import cors from 'cors';
 import path from 'path';
+import fs from 'fs';
 import routes from './routes/index.js';
 import { errorHandler } from './middleware/errorHandler.js';
 
@@ -15,8 +16,11 @@ export const createApp = (): Express => {
   app.use(express.json({ limit: '50mb' }));
   app.use(express.urlencoded({ extended: true, limit: '50mb' }));
 
-  // Static uploads serving
-  app.use('/uploads', express.static(path.join(process.cwd(), 'uploads')));
+  // Exposición estática de /uploads para servir documentos multimedia y PDFs institucionales
+  const uploadsPath = fs.existsSync(path.join(process.cwd(), 'uploads'))
+    ? path.join(process.cwd(), 'uploads')
+    : path.join(process.cwd(), 'backend', 'uploads');
+  app.use('/uploads', express.static(uploadsPath));
 
   // Routes
   app.use('/api', routes);

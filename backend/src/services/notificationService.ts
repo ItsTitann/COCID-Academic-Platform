@@ -116,24 +116,40 @@ export const notificationService = {
       .filter((id): id is string => Boolean(id));
 
     let changeRequestMap = new Map<string, ChangeRequestStatus>();
+    let institutionalDocMap = new Map<string, { id: string; title: string; status: string; fileUrl: string; fileName: string }>();
+
     if (relatedIds.length > 0) {
-      const changeRequests = await prisma.changeRequest.findMany({
-        where: { id: { in: relatedIds } },
-        select: { id: true, status: true },
-      });
+      const [changeRequests, instDocs] = await Promise.all([
+        prisma.changeRequest.findMany({
+          where: { id: { in: relatedIds } },
+          select: { id: true, status: true },
+        }),
+        prisma.institutionalDocument.findMany({
+          where: { id: { in: relatedIds } },
+          select: { id: true, title: true, status: true, fileUrl: true, fileName: true },
+        }),
+      ]);
       changeRequestMap = new Map(changeRequests.map((cr) => [cr.id, cr.status]));
+      institutionalDocMap = new Map(instDocs.map((doc) => [doc.id, { 
+        id: doc.id, 
+        title: doc.title, 
+        status: doc.status,
+        fileUrl: doc.fileUrl,
+        fileName: doc.fileName
+      }]));
     }
 
     return notifications.map((n) => ({
       ...n,
       changeRequestStatus: n.relatedId ? (changeRequestMap.get(n.relatedId) || null) : null,
+      institutionalDoc: n.relatedId ? (institutionalDocMap.get(n.relatedId) || null) : null,
     })) as unknown as NotificationResponse[];
   },
 
   /**
    * Conteo de notificaciones que requieren atención para la campana:
    * - Para STUDENT y TEACHER: Notificaciones no leídas, no descartadas de la campana y no expiradas.
-   * - Para ADMIN: Notificaciones normales no leídas + Solicitudes ChangeRequest que continúen PENDING (sin descartar).
+   * - Para ADMIN: Notificaciones normales no leídas + Solicitudes ChangeRequest/Documentos que continúen PENDING (sin descartar).
    */
   getUnreadCount: async (userId: string, userRole?: string): Promise<number> => {
     const now = new Date();
@@ -153,7 +169,7 @@ export const notificationService = {
         },
       });
 
-      // 2. Notificaciones NEW_CHANGE_REQUEST del admin no descartadas de la campana cuya solicitud siga PENDING
+      // 2. Notificaciones NEW_CHANGE_REQUEST del admin no descartadas de la campana cuya solicitud o doc siga PENDING
       const adminPendingNotifs = await prisma.notification.findMany({
         where: {
           userId,
@@ -173,16 +189,28 @@ export const notificationService = {
         .filter((id): id is string => Boolean(id));
 
       let pendingChangeRequestsCount = 0;
+      let pendingInstDocsCount = 0;
+
       if (relatedIds.length > 0) {
-        pendingChangeRequestsCount = await prisma.changeRequest.count({
-          where: {
-            id: { in: relatedIds },
-            status: 'PENDING',
-          },
-        });
+        const [crCount, instCount] = await Promise.all([
+          prisma.changeRequest.count({
+            where: {
+              id: { in: relatedIds },
+              status: 'PENDING',
+            },
+          }),
+          prisma.institutionalDocument.count({
+            where: {
+              id: { in: relatedIds },
+              status: 'PENDING',
+            },
+          }),
+        ]);
+        pendingChangeRequestsCount = crCount;
+        pendingInstDocsCount = instCount;
       }
 
-      return normalUnreadCount + pendingChangeRequestsCount;
+      return normalUnreadCount + pendingChangeRequestsCount + pendingInstDocsCount;
     }
 
     // Para STUDENT y TEACHER: conteo de notificaciones no leídas y no descartadas de la campana

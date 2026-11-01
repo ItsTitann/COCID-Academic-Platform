@@ -19,6 +19,7 @@ export interface NotificationRecord {
   expiresAt?: string | null;
   createdAt: string;
   changeRequestStatus?: ChangeRequestStatus | null;
+  institutionalDoc?: { id: string; title: string; status: 'PENDING' | 'APPROVED' | 'REJECTED'; fileUrl?: string; fileName?: string } | null;
 }
 
 export interface UnreadCountData {

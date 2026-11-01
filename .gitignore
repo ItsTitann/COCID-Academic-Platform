@@ -39,3 +39,6 @@ __pycache__/
 # Prisma local database
 backend/prisma/*.db
 backend/prisma/*.db-journal
+
+# los archivos locales escaneados en similitud models
+backend/uploads/

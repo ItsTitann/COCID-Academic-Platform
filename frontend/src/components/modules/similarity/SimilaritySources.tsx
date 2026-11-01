@@ -158,6 +158,20 @@ export const SimilaritySources: React.FC<SimilaritySourcesProps> = ({
                     {sourceFragments.length > 0 ? (
                       sourceFragments.map((frag) => {
                         const isSelected = selectedFragmentId === frag.id;
+                        const isAI = frag.type === 'AI_GENERATED';
+                        const isParaphrase = frag.type === 'PARAPHRASE';
+
+                        const badgeClass = isAI
+                          ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
+                          : isParaphrase
+                          ? 'bg-amber-100 text-amber-900 border-amber-200'
+                          : 'bg-blue-100 text-blue-800 border-blue-200';
+
+                        const typeLabel = isAI
+                          ? 'Generado por IA'
+                          : isParaphrase
+                          ? 'Paráfrasis'
+                          : 'Coincidencia Directa';
 
                         return (
                           <div
@@ -165,14 +179,23 @@ export const SimilaritySources: React.FC<SimilaritySourcesProps> = ({
                             onClick={() => onSelectFragment?.(frag.id)}
                             className={`p-3 rounded-lg border text-xs space-y-2 cursor-pointer transition-all ${
                               isSelected
-                                ? 'border-[#2563EB] bg-blue-50/70 ring-1 ring-[#2563EB]'
+                                ? isAI
+                                  ? 'border-[#10B981] bg-emerald-50/70 ring-1 ring-[#10B981]'
+                                  : isParaphrase
+                                  ? 'border-[#D4AF37] bg-amber-50/70 ring-1 ring-[#D4AF37]'
+                                  : 'border-[#2563EB] bg-blue-50/70 ring-1 ring-[#2563EB]'
                                 : 'border-slate-200 bg-slate-50 hover:bg-slate-100/80'
                             }`}
                           >
                             <div className="flex items-center justify-between text-[10px] font-bold">
-                              <span className="text-slate-500">Página {frag.pageNumber}</span>
-                              <span className="px-1.5 py-0.5 rounded bg-blue-100 text-blue-800 font-mono">
-                                {frag.similarityScore.toFixed(1)}% coincidencia
+                              <div className="flex items-center space-x-1.5">
+                                <span className={`px-1.5 py-0.5 rounded border text-[9px] font-extrabold uppercase ${badgeClass}`}>
+                                  {typeLabel}
+                                </span>
+                                <span className="text-slate-500">Pág. {frag.pageNumber}</span>
+                              </div>
+                              <span className={`px-1.5 py-0.5 rounded font-mono ${badgeClass}`}>
+                                {frag.similarityScore.toFixed(1)}% {isAI ? 'probabilidad' : 'coincidencia'}
                               </span>
                             </div>
 
@@ -189,7 +212,7 @@ export const SimilaritySources: React.FC<SimilaritySourcesProps> = ({
 
                               <div>
                                 <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                                  En la fuente referenciada:
+                                  {isAI ? 'Patrón Estilométrico / Sintético:' : 'En la fuente referenciada:'}
                                 </span>
                                 <p className="text-slate-600 bg-white p-2 rounded border border-slate-200 text-[11px] leading-relaxed">
                                   "{frag.matchedText}"

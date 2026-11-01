@@ -33,7 +33,39 @@ export const SimilarityViewer: React.FC<SimilarityViewerProps> = ({
   const [activeLayer, setActiveLayer] = useState<'ALL' | 'DIRECT' | 'PARAPHRASE' | 'AI'>('ALL');
   const [activeTooltip, setActiveTooltip] = useState<string | null>(null);
 
-  const total = Math.max(1, pages.length > 0 ? pages.length : totalPages);
+  // Páginas efectivas con fallback inteligente en caso de que pages venga vacío pero haya fragments
+  const effectivePages: DocumentPage[] = React.useMemo(() => {
+    if (pages && pages.length > 0 && pages.some((p) => p.paragraphs && p.paragraphs.length > 0)) {
+      return pages;
+    }
+    if (fragments && fragments.length > 0) {
+      const fragmentsPerPage = 4;
+      const totalP = Math.ceil(fragments.length / fragmentsPerPage);
+      const generated: DocumentPage[] = [];
+
+      for (let pIdx = 0; pIdx < totalP; pIdx++) {
+        const slice = fragments.slice(pIdx * fragmentsPerPage, (pIdx + 1) * fragmentsPerPage);
+        generated.push({
+          pageNumber: pIdx + 1,
+          title: `Página ${pIdx + 1} - Pasajes Identificados`,
+          paragraphs: slice.map((f, idx) => ({
+            id: f.id || `frag-${pIdx}-${idx}`,
+            text: f.originalText,
+            highlight: {
+              type: f.type,
+              fragmentId: f.id,
+              sourceName: f.sourceName,
+              score: f.similarityScore,
+            },
+          })),
+        });
+      }
+      return generated;
+    }
+    return pages;
+  }, [pages, fragments]);
+
+  const total = Math.max(1, effectivePages.length > 0 ? effectivePages.length : totalPages);
 
   const handleZoomIn = () => setZoomLevel((prev) => Math.min(150, prev + 10));
   const handleZoomOut = () => setZoomLevel((prev) => Math.max(70, prev - 10));
@@ -43,7 +75,7 @@ export const SimilarityViewer: React.FC<SimilarityViewerProps> = ({
   const handleNextPage = () => setCurrentPage((prev) => Math.min(total, prev + 1));
 
   // Obtener página activa
-  const currentPageData = pages.find((p) => p.pageNumber === currentPage) || pages[0];
+  const currentPageData = effectivePages.find((p) => p.pageNumber === currentPage) || effectivePages[0];
 
   // Determinar si un tipo de resaltado está activo según la capa seleccionada
   const isHighlightVisible = (type?: string) => {
@@ -66,11 +98,36 @@ export const SimilarityViewer: React.FC<SimilarityViewerProps> = ({
           isSelected ? 'ring-2 ring-[#D4AF37] shadow-md' : 'hover:bg-amber-200/90'
         }`;
       case 'AI_GENERATED':
-        return `bg-teal-100/90 text-teal-950 border-l-4 border-[#14B8A6] ${
-          isSelected ? 'ring-2 ring-[#14B8A6] shadow-md' : 'hover:bg-teal-200/90'
+        return `bg-emerald-100/90 text-emerald-950 border-l-4 border-[#10B981] ${
+          isSelected ? 'ring-2 ring-[#10B981] shadow-md' : 'hover:bg-emerald-200/90'
         }`;
       default:
         return 'bg-slate-100 text-slate-800';
+    }
+  };
+
+  const getTypeBadge = (type: string) => {
+    switch (type) {
+      case 'DIRECT_MATCH':
+        return {
+          label: 'Coincidencia Directa',
+          badgeClass: 'bg-[#2563EB] text-white',
+        };
+      case 'PARAPHRASE':
+        return {
+          label: 'Paráfrasis Relevante',
+          badgeClass: 'bg-[#D4AF37] text-[#0B1F3A]',
+        };
+      case 'AI_GENERATED':
+        return {
+          label: 'Contenido Generado por IA',
+          badgeClass: 'bg-[#10B981] text-white',
+        };
+      default:
+        return {
+          label: 'Coincidencia',
+          badgeClass: 'bg-slate-600 text-white',
+        };
     }
   };
 
@@ -136,11 +193,11 @@ export const SimilarityViewer: React.FC<SimilarityViewerProps> = ({
             onClick={() => setActiveLayer('AI')}
             className={`px-2.5 py-1 rounded-lg text-[11px] font-bold flex items-center space-x-1 transition-colors ${
               activeLayer === 'AI'
-                ? 'bg-[#14B8A6] text-[#0B1F3A]'
-                : 'text-teal-300 hover:bg-slate-800'
+                ? 'bg-[#10B981] text-white shadow-sm'
+                : 'text-emerald-300 hover:bg-slate-800'
             }`}
           >
-            <span className="w-2 h-2 rounded-full bg-[#14B8A6]" />
+            <span className="w-2 h-2 rounded-full bg-[#10B981]" />
             <span>IA</span>
           </button>
         </div>
@@ -253,9 +310,14 @@ export const SimilarityViewer: React.FC<SimilarityViewerProps> = ({
                           <p>{p.text}</p>
 
                           {/* Badge y Detalle de la Coincidencia */}
-                          <div className="mt-2 flex items-center justify-between text-[11px] font-sans font-semibold pt-1 border-t border-black/10">
-                            <span className="truncate pr-2">{p.highlight!.sourceName}</span>
-                            <span className="px-1.5 py-0.5 rounded bg-black/10 font-mono shrink-0">
+                          <div className="mt-2.5 flex items-center justify-between text-[11px] font-sans font-semibold pt-1.5 border-t border-black/10">
+                            <div className="flex items-center space-x-2 truncate pr-2">
+                              <span className={`px-1.5 py-0.5 rounded text-[10px] font-bold shrink-0 ${getTypeBadge(p.highlight!.type).badgeClass}`}>
+                                {getTypeBadge(p.highlight!.type).label}
+                              </span>
+                              <span className="truncate text-slate-800">{p.highlight!.sourceName}</span>
+                            </div>
+                            <span className="px-1.5 py-0.5 rounded bg-black/10 font-mono shrink-0 font-bold">
                               {p.highlight!.score.toFixed(1)}%
                             </span>
                           </div>
@@ -287,7 +349,7 @@ export const SimilarityViewer: React.FC<SimilarityViewerProps> = ({
       <div className="p-3 bg-white border-t border-slate-200 flex flex-wrap items-center justify-between text-xs text-slate-600 gap-2 shrink-0">
         <div className="flex flex-wrap items-center gap-4">
           <div className="flex items-center space-x-1.5">
-            <span className="w-3 h-3 rounded-sm bg-blue-500 border border-blue-600" />
+            <span className="w-3 h-3 rounded-sm bg-[#2563EB] border border-blue-600" />
             <span className="font-medium text-slate-700">Coincidencia Directa</span>
           </div>
           <div className="flex items-center space-x-1.5">
@@ -295,7 +357,7 @@ export const SimilarityViewer: React.FC<SimilarityViewerProps> = ({
             <span className="font-medium text-slate-700">Paráfrasis Relevante</span>
           </div>
           <div className="flex items-center space-x-1.5">
-            <span className="w-3 h-3 rounded-sm bg-[#14B8A6] border border-teal-600" />
+            <span className="w-3 h-3 rounded-sm bg-[#10B981] border border-emerald-600" />
             <span className="font-medium text-slate-700">Contenido Asistido por IA</span>
           </div>
         </div>

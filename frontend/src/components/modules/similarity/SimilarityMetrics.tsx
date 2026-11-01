@@ -5,7 +5,9 @@ import {
   BookOpen, 
   FileText, 
   ShieldCheck, 
-  Info
+  Info,
+  Layers,
+  Cpu
 } from 'lucide-react';
 
 interface SimilarityMetricsProps {
@@ -14,6 +16,8 @@ interface SimilarityMetricsProps {
   sourcesCount: number;
   totalWords: number;
   totalPages: number;
+  tokensConsumed?: number;
+  batchMode?: string;
 }
 
 export const SimilarityMetrics: React.FC<SimilarityMetricsProps> = ({
@@ -22,6 +26,8 @@ export const SimilarityMetrics: React.FC<SimilarityMetricsProps> = ({
   sourcesCount,
   totalWords,
   totalPages,
+  tokensConsumed,
+  batchMode,
 }) => {
   // Clasificación de nivel de riesgo de similitud
   const getRiskLevel = (score: number) => {
@@ -94,7 +100,7 @@ export const SimilarityMetrics: React.FC<SimilarityMetricsProps> = ({
           <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">
             Asistencia IA
           </span>
-          <div className="w-8 h-8 rounded-xl bg-teal-50 text-[#14B8A6] flex items-center justify-center">
+          <div className="w-8 h-8 rounded-xl bg-emerald-50 text-[#10B981] flex items-center justify-center">
             <Bot className="w-4 h-4" />
           </div>
         </div>
@@ -103,8 +109,8 @@ export const SimilarityMetrics: React.FC<SimilarityMetricsProps> = ({
           <span className="text-3xl font-extrabold text-[#0B1F3A] font-mono">
             {aiProbability.toFixed(1)}%
           </span>
-          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-teal-50 text-teal-800 border border-teal-200">
-            {aiProbability < 10 ? 'Mínima' : aiProbability < 25 ? 'Moderada' : 'Elevada'}
+          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">
+            {aiProbability < 15 ? 'Mínima' : aiProbability < 40 ? 'Moderada' : 'Elevada'}
           </span>
         </div>
 
@@ -112,7 +118,7 @@ export const SimilarityMetrics: React.FC<SimilarityMetricsProps> = ({
         <div className="space-y-1">
           <div className="h-1.5 w-full bg-slate-100 rounded-full overflow-hidden">
             <div
-              className="h-full bg-[#14B8A6] rounded-full transition-all duration-700"
+              className="h-full bg-[#10B981] rounded-full transition-all duration-700"
               style={{ width: `${Math.min(100, aiProbability)}%` }}
             />
           </div>
@@ -164,9 +170,23 @@ export const SimilarityMetrics: React.FC<SimilarityMetricsProps> = ({
           <span className="text-xs text-slate-500 font-medium">palabras</span>
         </div>
 
-        <div className="pt-1.5 flex items-center space-x-1.5 text-[11px] text-slate-500">
-          <Info className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-          <span>{totalPages} {totalPages === 1 ? 'página procesada' : 'páginas procesadas'}</span>
+        <div className="pt-1.5 flex flex-col space-y-1 text-[11px] text-slate-500">
+          <div className="flex items-center space-x-1.5">
+            <Info className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+            <span>{totalPages} {totalPages === 1 ? 'página procesada' : 'páginas procesadas'}</span>
+          </div>
+          {batchMode === 'WINDOWED_SAMPLING' && (
+            <div className="flex items-center space-x-1.5 text-blue-600 font-semibold">
+              <Layers className="w-3.5 h-3.5 shrink-0" />
+              <span>Muestreo por lotes (Batching RAG)</span>
+            </div>
+          )}
+          {tokensConsumed !== undefined && (
+            <div className="flex items-center space-x-1.5 text-slate-600 font-medium">
+              <Cpu className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+              <span>{tokensConsumed.toLocaleString()} tokens consumidos</span>
+            </div>
+          )}
         </div>
       </div>
     </div>

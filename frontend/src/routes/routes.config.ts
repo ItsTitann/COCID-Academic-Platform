@@ -6,6 +6,8 @@ export const ROUTES = {
   NOTIFICATIONS: '/notificaciones',
   USERS: '/usuarios',
   AUDIT: '/auditoria',
+  CONFIG: '/configuracion',
+  KNOWLEDGE_BASE: '/conocimiento-institucional',
   SIMILARITY: {
     ROOT: '/similitud',
     ANALYZE: '/similitud/analizar',

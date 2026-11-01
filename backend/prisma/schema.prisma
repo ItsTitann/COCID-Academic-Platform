@@ -23,6 +23,12 @@ enum AnalysisStatus {
   FAILED
 }
 
+enum InstitutionalDocumentStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
 enum AcademicLevel {
   UNDERGRADUATE
   MASTER
@@ -58,11 +64,15 @@ model User {
   password_hash      String
   rol                Role                @default(STUDENT)
   activo             Boolean             @default(true)
+  dailyScansCount    Int                 @default(0)
+  lastScanDate       DateTime?
   createdAt          DateTime            @default(now())
   updatedAt          DateTime            @updatedAt
   similarityReports  SimilarityReport[]
+  institutionalDocs  InstitutionalDocument[]
   lsmSessions        LsmSession[]
   studentProfile     StudentProfile?
+  teacherProfile     TeacherProfile?
   recommendations    Recommendation[]
   profile            UserProfile?
   changeRequests     ChangeRequest[]     @relation("UserChangeRequests")
@@ -114,6 +124,23 @@ model SimilarityReport {
   @@map("similarity_reports")
 }
 
+model InstitutionalDocument {
+  id           String                      @id @default(uuid())
+  title        String
+  fileName     String
+  fileUrl      String
+  uploadedById String
+  uploadedBy   User                        @relation(fields: [uploadedById], references: [id], onDelete: Cascade)
+  status       InstitutionalDocumentStatus @default(PENDING)
+  fileSize     Int                         @default(0)
+  createdAt    DateTime                    @default(now())
+  updatedAt    DateTime                    @updatedAt
+
+  @@index([status])
+  @@index([uploadedById])
+  @@map("institutional_documents")
+}
+
 // ==========================================
 // MÓDULO 2: LENGUA DE SEÑAS MEXICANA (LSM)
 // ==========================================
@@ -137,12 +164,23 @@ model StudentProfile {
   id                 String        @id @default(uuid())
   userId             String        @unique
   user               User          @relation(fields: [userId], references: [id], onDelete: Cascade)
-  gpa                Float
+  gpa                Float         @default(0.0)
   academicLevel      AcademicLevel @default(UNDERGRADUATE)
-  studyField         String
-  researchInterests  String[]
-  languages          String[]
+  studyField         String        @default("")
+  researchInterests  String[]      @default([])
+  languages          String[]      @default([])
   socioeconomicLevel String?
+  matricula          String?       @unique
+  cursando           String?
+  generacion         String?
+  semestreActual     String?
+  situacion          String?       @default("activo")
+  vigencia           DateTime?
+  idCarrera          Int?
+  motivoSituacion    String?
+  fechaRegistro      DateTime?
+  fechaSituacion     DateTime?
+  fechaInicioCicloLogros DateTime?
   updatedAt          DateTime      @updatedAt
 
   @@map("student_profiles")
@@ -246,6 +284,106 @@ model AuditLog {
   @@index([module])
   @@index([action])
   @@map("audit_logs")
+}
+
+// ==========================================
+// MÓDULO: PERFILES DOCENTES (EXTENSIÓN USER)
+// ==========================================
+model TeacherProfile {
+  id                      String    @id @default(uuid())
+  userId                  String    @unique
+  user                    User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  usuarioSistema          String?
+  puesto                  String?   @default("Docente")
+  area                    String?
+  genero                  String?
+  correoPersonal          String?
+  vigenciaInicio          DateTime?
+  vigenciaFin             DateTime?
+  fechaInicioCicloLogros  DateTime?
+  createdAt               DateTime  @default(now())
+  updatedAt               DateTime  @updatedAt
+
+  @@map("teacher_profiles")
+}
+
+// ==========================================
+// MIGRACIÓN LEGACY: ALUMNOS (TABLA DEDICADA)
+// ==========================================
+model Alumno {
+  idAlumno                     Int       @id @default(autoincrement()) @map("id_alumno")
+  nombre                       String
+  segundoNombre                String?   @map("segundo_nombre")
+  apellidoPaterno              String?   @map("apellido_paterno")
+  apellidoMaterno              String?   @map("apellido_materno")
+  puesto                       String    @default("Alumno")
+  cursando                     String
+  generacion                   String
+  telefono                     String?
+  correo                       String
+  matricula                    String    @unique
+  usuario                      String
+  contrasena                   String    @map("contraseña")
+  foto                         String?
+  vigencia                     DateTime
+  idCarrera                    Int       @map("id_carrera")
+  bloqueado                    Boolean   @default(false)
+  semestreActual               String?   @map("semestre_actual")
+  passwordVisible              String?   @map("password_visible")
+  fechaRegistro                DateTime? @default(now()) @map("fecha_registro")
+  fechaUltimoAvisoVencimiento  DateTime? @map("fecha_ultimo_aviso_vencimiento")
+  situacion                    String    @default("activo")
+  fechaSituacion               DateTime? @map("fecha_situacion")
+  motivoSituacion              String?   @map("motivo_situacion")
+  fechaInicioCicloLogros       DateTime? @map("fecha_inicio_ciclo_logros")
+
+  @@map("alumnos")
+}
+
+// ==========================================
+// MIGRACIÓN LEGACY: DOCENTES (TABLA DEDICADA)
+// ==========================================
+model Docente {
+  id                           Int       @id @default(autoincrement())
+  nombreCompleto               String    @map("nombre_completo")
+  correoPersonal               String?   @map("correo_personal")
+  correoInstitucional          String?   @map("correo_institucional")
+  contrasena                   String?
+  telefono                     String?
+  usuario                      String?
+  passwordSistema              String?   @map("password_sistema")
+  nombres                      String?
+  apellidos                    String?
+  genero                       String?
+  puesto                       String?   @default("Docente")
+  area                         String?
+  vigenciaInicio               DateTime? @map("vigencia_inicio")
+  vigenciaFin                  DateTime? @map("vigencia_fin")
+  foto                         String?
+  bloqueado                    Boolean   @default(false)
+  passwordVisible              String?   @map("password_visible")
+  fechaInicioCicloLogros       DateTime? @map("fecha_inicio_ciclo_logros")
+
+  @@map("docentes")
+}
+
+// ==========================================
+// MÓDULO: CONFIGURACIÓN DE INTELIGENCIA ARTIFICIAL
+// ==========================================
+model AiConfiguration {
+  id           String    @id @default(uuid())
+  providerName String    @default("Gemini")
+  modelName    String?   @default("gemini-1.5-flash")
+  apiKey       String
+  endpointUrl  String?
+  isActive     Boolean   @default(false)
+  tokenUsage   Int       @default(0)
+  tokenLimit   Int       @default(1000000)
+  lastChecked  DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  @@map("ai_configurations")
 }
 
 

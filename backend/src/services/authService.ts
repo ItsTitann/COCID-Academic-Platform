@@ -15,7 +15,7 @@ const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export const authService = {
   register: async (data: RegisterInput): Promise<AuthSuccessPayload> => {
-    const { nombre, apellido, email, password, rol = 'STUDENT' } = data;
+    const { nombre, apellido, email, password } = data;
 
     // 1. Validation
     if (!nombre || !nombre.trim()) {
@@ -31,8 +31,8 @@ export const authService = {
       throw new Error('La contraseña debe tener al menos 6 caracteres');
     }
 
-    const validRoles: Role[] = ['ADMIN', 'TEACHER', 'STUDENT'];
-    const assignedRole: Role = validRoles.includes(rol) ? rol : 'STUDENT';
+    // SEC-01: Asignación forzada de rol STUDENT para prevenir escalación de privilegios en el endpoint público
+    const assignedRole: Role = 'STUDENT';
     const normalizedEmail = email.trim().toLowerCase();
 
     // 2. Check existing user

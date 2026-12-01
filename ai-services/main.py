@@ -23,6 +23,7 @@ app.add_middleware(
 # Mount AI Module Routers
 app.include_router(similarity_router, prefix="/api/v1")
 app.include_router(lsm_router, prefix="/api/v1")
+app.include_router(lsm_router, prefix="/api")
 app.include_router(recommendation_router, prefix="/api/v1")
 
 @app.get("/api/v1/health", tags=["Health"])

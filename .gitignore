@@ -16,6 +16,11 @@ dist-ssr
 # Python
 __pycache__/
 *.py[cod]
+venv/
+.venv/
+
+# Temporary files
+*.tmp
 
 # Editor directories and files
 .vscode/*
@@ -42,3 +47,6 @@ backend/prisma/*.db-journal
 
 # los archivos locales escaneados en similitud models
 backend/uploads/
+
+# Raw external LSM training dataset (videos/archives)
+ai-services/data/raw_dataset/

@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 420" fill="none">
+  <defs>
+    <linearGradient id="bg7" x1="0" y1="0" x2="800" y2="420" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1E1B4B"/>
+      <stop offset="55%" stop-color="#312E81"/>
+      <stop offset="100%" stop-color="#0F766E"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="420" fill="url(#bg7)"/>
+  <g opacity="0.28" stroke="#A5B4FC" stroke-width="3">
+    <rect x="515" y="115" width="180" height="125" rx="12" fill="#1E1B4B" fill-opacity="0.5"/>
+    <path d="M495 255 H715 L732 275 H478 Z" fill="#A5B4FC" fill-opacity="0.35"/>
+    <circle cx="605" cy="178" r="24" stroke="#5EEAD4"/>
+    <polygon points="598,166 598,190 618,178" fill="#5EEAD4" stroke="none"/>
+  </g>
+  <rect x="48" y="64" width="215" height="30" rx="15" fill="#5EEAD4" fill-opacity="0.2" stroke="#5EEAD4" stroke-opacity="0.5"/>
+  <text x="155" y="84" text-anchor="middle" fill="#99F6E4" font-family="system-ui, sans-serif" font-size="13" font-weight="700" letter-spacing="1.1">FORMACIÓN GLOBAL ONLINE</text>
+  <text x="48" y="162" fill="#FFFFFF" font-family="system-ui, sans-serif" font-size="33" font-weight="800">Cursos y Certificaciones</text>
+  <text x="48" y="204" fill="#C7D2FE" font-family="system-ui, sans-serif" font-size="22" font-weight="600">Modalidad 100% Virtual</text>
+  <rect x="48" y="234" width="76" height="5" rx="2.5" fill="#5EEAD4"/>
+</svg>

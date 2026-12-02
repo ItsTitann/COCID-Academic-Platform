@@ -7,6 +7,72 @@
   }
 }
 
+@keyframes cocidFadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes cocidShimmerSweep {
+  0% {
+    transform: translateX(-140%) skewX(-18deg);
+  }
+  100% {
+    transform: translateX(240%) skewX(-18deg);
+  }
+}
+
+@keyframes cocidScanBar {
+  0% {
+    transform: translateX(-100%);
+  }
+  50% {
+    transform: translateX(120%);
+  }
+  100% {
+    transform: translateX(-100%);
+  }
+}
+
+@layer utilities {
+  .animate-cocid-fade-up {
+    animation: cocidFadeInUp 0.42s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  .cocid-shimmer-btn {
+    position: relative;
+    overflow: hidden;
+  }
+
+  .cocid-shimmer-btn::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    width: 45%;
+    background: linear-gradient(
+      90deg,
+      transparent,
+      rgba(255, 255, 255, 0.28),
+      transparent
+    );
+    transform: translateX(-140%) skewX(-18deg);
+    pointer-events: none;
+  }
+
+  .cocid-shimmer-btn:hover::after {
+    animation: cocidShimmerSweep 0.85s ease-out forwards;
+  }
+
+  .animate-cocid-scan {
+    animation: cocidScanBar 1.4s ease-in-out infinite;
+  }
+}
+
 @media print {
   /* Ocultar elementos de navegación, menús laterales, botones y elementos no imprimibles */
   nav,

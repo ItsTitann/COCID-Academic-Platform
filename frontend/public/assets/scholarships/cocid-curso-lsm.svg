@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 420" fill="none">
+  <defs>
+    <linearGradient id="bg3" x1="0" y1="0" x2="800" y2="420" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#062925"/>
+      <stop offset="55%" stop-color="#0F4C5C"/>
+      <stop offset="100%" stop-color="#0B1F3A"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="420" fill="url(#bg3)"/>
+  <circle cx="635" cy="200" r="130" fill="#14B8A6" fill-opacity="0.16" stroke="#2DD4BF" stroke-opacity="0.35" stroke-width="2"/>
+  <circle cx="635" cy="200" r="85" fill="#14B8A6" fill-opacity="0.18"/>
+  <path d="M585 215 C585 170 615 140 645 140 C675 140 695 165 695 200 C695 245 660 270 625 270" stroke="#FDE68A" stroke-width="7" stroke-linecap="round"/>
+  <path d="M605 235 C605 190 625 170 645 170 C665 170 675 188 675 210" stroke="#5EEAD4" stroke-width="6" stroke-linecap="round"/>
+  <circle cx="638" cy="212" r="10" fill="#D4AF37"/>
+  <rect x="48" y="64" width="210" height="30" rx="15" fill="#D4AF37" fill-opacity="0.2" stroke="#D4AF37" stroke-opacity="0.6"/>
+  <text x="153" y="84" text-anchor="middle" fill="#FDE68A" font-family="system-ui, sans-serif" font-size="13" font-weight="700" letter-spacing="1.1">CERTIFICACIÓN COCID</text>
+  <text x="48" y="162" fill="#FFFFFF" font-family="system-ui, sans-serif" font-size="33" font-weight="800">Inclusión Digital &amp; LSM</text>
+  <text x="48" y="204" fill="#99F6E4" font-family="system-ui, sans-serif" font-size="22" font-weight="600">Cursos y Diplomados Oficiales</text>
+  <rect x="48" y="234" width="76" height="5" rx="2.5" fill="#14B8A6"/>
+</svg>

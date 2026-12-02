@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 420" fill="none">
+  <defs>
+    <linearGradient id="bg5" x1="0" y1="0" x2="800" y2="420" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1E1B4B"/>
+      <stop offset="55%" stop-color="#1D4ED8"/>
+      <stop offset="100%" stop-color="#1E3A8A"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="420" fill="url(#bg5)"/>
+  <g opacity="0.26" stroke="#FDE68A" stroke-width="2">
+    <circle cx="620" cy="200" r="110"/>
+    <ellipse cx="620" cy="200" rx="52" ry="110"/>
+    <line x1="510" y1="200" x2="730" y2="200"/>
+    <line x1="528" y1="145" x2="712" y2="145"/>
+    <line x1="528" y1="255" x2="712" y2="255"/>
+  </g>
+  <rect x="48" y="64" width="205" height="30" rx="15" fill="#FDE68A" fill-opacity="0.18" stroke="#FDE68A" stroke-opacity="0.5"/>
+  <text x="150" y="84" text-anchor="middle" fill="#FEF08A" font-family="system-ui, sans-serif" font-size="13" font-weight="700" letter-spacing="1.1">MOVILIDAD EUROPA</text>
+  <text x="48" y="162" fill="#FFFFFF" font-family="system-ui, sans-serif" font-size="33" font-weight="800">Becas Internacionales</text>
+  <text x="48" y="204" fill="#BFDBFE" font-family="system-ui, sans-serif" font-size="22" font-weight="600">España · Reino Unido · Alemania</text>
+  <rect x="48" y="234" width="76" height="5" rx="2.5" fill="#FBBF24"/>
+</svg>
